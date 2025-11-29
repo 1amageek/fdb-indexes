@@ -643,13 +643,14 @@ struct HNSWIndexTests {
     func searchWithDifferentEfValues() async throws {
         let (database, testSubspace, maintainer) = try await createMaintainer(testName: "DifferentEf")
 
-        // Insert items
+        // Insert items using scanItem (batch indexing method, no maxLevel restriction)
+        // Note: updateIndex has a maxLevel >= 2 restriction for inline indexing
         try await database.withTransaction { transaction in
             for i in 0..<10 {
                 let angle = Double(i) * .pi / 5.0
                 let embedding: [Float] = [Float(cos(angle)), Float(sin(angle)), 0.0]
                 let item = VectorItem(id: "item\(i)", name: "Item \(i)", embedding: embedding)
-                try await maintainer.updateIndex(oldItem: nil as VectorItem?, newItem: item, transaction: transaction)
+                try await maintainer.scanItem(item, id: Tuple("item\(i)"), transaction: transaction)
             }
         }
 

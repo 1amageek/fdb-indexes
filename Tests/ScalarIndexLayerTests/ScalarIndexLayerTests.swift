@@ -10,6 +10,20 @@ import FDBCore
 import FDBIndexing
 @testable import ScalarIndexLayer
 
+// MARK: - Helper for safe integer casting from Tuple
+
+/// Safely converts a TupleElement to Int64
+/// Handles both Int and Int64 types returned from Tuple.unpack
+private func toInt64(_ element: (any TupleElement)?) -> Int64 {
+    if let i64 = element as? Int64 {
+        return i64
+    } else if let i = element as? Int {
+        return Int64(i)
+    } else {
+        fatalError("Expected integer type, got \(type(of: element))")
+    }
+}
+
 // MARK: - Single Field Index Tests
 
 @Suite("Scalar Index: Single Field Tests")
@@ -63,7 +77,7 @@ struct ScalarSingleFieldTests {
             for try await (key, _) in sequence {
                 let tuple = try indexSubspace.unpack(key)
                 let category = tuple[0] as! String
-                let productID = tuple[1] as! Int64
+                let productID = toInt64(tuple[1])
                 entries.append((category, productID))
             }
 
@@ -132,8 +146,8 @@ struct ScalarSingleFieldTests {
             var productIDs: [Int64] = []
             for try await (key, _) in sequence {
                 let tuple = try indexSubspace.unpack(key)
-                let price = tuple[0] as! Int64
-                let productID = tuple[1] as! Int64
+                let price = toInt64(tuple[0])
+                let productID = toInt64(tuple[1])
                 #expect(price >= 100 && price < 400)
                 productIDs.append(productID)
             }
@@ -205,9 +219,9 @@ struct ScalarCompositeFieldTests {
             var entries: [(customerID: Int64, status: String, orderID: Int64)] = []
             for try await (key, _) in sequence {
                 let tuple = try indexSubspace.unpack(key)
-                let customerID = tuple[0] as! Int64
+                let customerID = toInt64(tuple[0])
                 let status = tuple[1] as! String
-                let orderID = tuple[2] as! Int64
+                let orderID = toInt64(tuple[2])
                 entries.append((customerID, status, orderID))
             }
 
@@ -272,7 +286,7 @@ struct ScalarEdgeCaseTests {
             var productIDs: [Int64] = []
             for try await (key, _) in sequence {
                 let tuple = try indexSubspace.unpack(key)
-                let productID = tuple[1] as! Int64
+                let productID = toInt64(tuple[1])
                 productIDs.append(productID)
             }
 
@@ -463,7 +477,7 @@ struct ScalarEdgeCaseTests {
                 } else {
                     inStock = false
                 }
-                let productID = tuple[1] as! Int64
+                let productID = toInt64(tuple[1])
                 entries.append((inStock, productID))
             }
 
@@ -642,7 +656,7 @@ struct ScalarEdgeCaseTests {
             var prices: [Int64] = []
             for try await (key, _) in sequence {
                 let tuple = try indexSubspace.unpack(key)
-                let price = tuple[0] as! Int64
+                let price = toInt64(tuple[0])
                 prices.append(price)
             }
 
@@ -697,7 +711,7 @@ struct ScalarEdgeCaseTests {
             var prices: [Int64] = []
             for try await (key, _) in sequence {
                 let tuple = try indexSubspace.unpack(key)
-                let price = tuple[0] as! Int64
+                let price = toInt64(tuple[0])
                 prices.append(price)
             }
 
@@ -809,8 +823,8 @@ struct ScalarEdgeCaseTests {
             var entries: [(price: Int64, id: Int64)] = []
             for try await (key, _) in sequence {
                 let tuple = try indexSubspace.unpack(key)
-                let price = tuple[0] as! Int64
-                let id = tuple[1] as! Int64
+                let price = toInt64(tuple[0])
+                let id = toInt64(tuple[1])
                 entries.append((price, id))
             }
 

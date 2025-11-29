@@ -242,21 +242,21 @@ public struct HNSWIndexMaintainer<Item: Persistable>: IndexMaintainer {
 // MARK: - HNSW Storage Helpers
 
 /// Vector cache to reduce redundant FDB reads during HNSW operations.
-/// Keyed by packed primary key bytes for efficient lookup.
+/// Keyed by packed primary key bytes (as Data, which is Hashable) for efficient lookup.
 internal final class VectorCache: @unchecked Sendable {
-    private var cache: [FDB.Bytes: [Float]] = [:]
+    private var cache: [Data: [Float]] = [:]
     private let lock = NSLock()
 
     func get(_ key: FDB.Bytes) -> [Float]? {
         lock.lock()
         defer { lock.unlock() }
-        return cache[key]
+        return cache[Data(key)]
     }
 
     func set(_ key: FDB.Bytes, vector: [Float]) {
         lock.lock()
         defer { lock.unlock() }
-        cache[key] = vector
+        cache[Data(key)] = vector
     }
 
     var count: Int {
@@ -566,7 +566,11 @@ extension HNSWIndexMaintainer {
                 if visited.contains(neighborPK) { continue }
                 visited.insert(neighborPK)
 
-                let neighborVector = try await loadVectorCached(primaryKey: neighborPK, transaction: transaction, cache: cache)
+                // Defensive: Skip nodes whose vectors have been deleted
+                // This can happen if edges point to recently deleted nodes
+                guard let neighborVector = try? await loadVectorCached(primaryKey: neighborPK, transaction: transaction, cache: cache) else {
+                    continue  // Skip deleted nodes gracefully
+                }
                 let distance = calculateDistance(queryVector, neighborVector)
 
                 // Add to candidates and results if:
@@ -726,9 +730,9 @@ extension HNSWIndexMaintainer {
             throw VectorIndexError.invalidArgument("ef must be >= k")
         }
 
-        // Get entry point
+        // Get entry point - return empty if graph not built
         guard let entryPointPK = try await getEntryPoint(transaction: transaction) else {
-            throw VectorIndexError.graphNotBuilt
+            return []  // Empty graph returns empty results (no error)
         }
 
         let entryMetadata = try await getNodeMetadata(primaryKey: entryPointPK, transaction: transaction)!
