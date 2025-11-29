@@ -1,0 +1,63 @@
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# Xcode
+xcuserdata/
+*.xccheckout
+*.moved-aside
+*.xcuserstate
+*.xcscmblueprint
+DerivedData/
+*.hmap
+*.ipa
+*.dSYM.zip
+*.dSYM
+
+# Swift Package Manager
+.build/
+.swiftpm/
+Packages/
+Package.resolved
+*.xcodeproj
+
+# CocoaPods (if used)
+Pods/
+
+# Carthage (if used)
+Carthage/Build/
+Carthage/Checkouts/
+
+# IDE
+.idea/
+*.swp
+*.swo
+*~
+.vscode/
+
+# Environment & Secrets
+.env
+.env.*
+*.local
+.netrc
+
+# Test & Coverage
+*.gcov
+*.gcda
+*.gcno
+coverage/
+.coverage
+htmlcov/
+lcov.info
+
+# Build artifacts
+*.o
+*.a
+*.dylib
+*.so
+
+# Logs
+*.log
+logs/
